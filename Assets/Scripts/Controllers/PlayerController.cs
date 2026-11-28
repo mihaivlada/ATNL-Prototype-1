@@ -80,13 +80,13 @@ public class PlayerController : MonoBehaviour, IDamageable, IHealable
         int ticks = Mathf.RoundToInt(PoulticeDurationSeconds / PoulticeTickSeconds);
         for (int i = 0; i < ticks; i++)
         {
-            yield return wait;
             if (model.IsDead) 
             {
                 poulticeActive = false;
                 break;
             }
             Heal(PoulticeHealPerTick);
+            yield return wait;
         }
         poulticeActive = false;
     }
