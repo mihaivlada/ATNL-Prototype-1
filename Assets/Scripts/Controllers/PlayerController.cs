@@ -1,3 +1,4 @@
+using Assets.Scripts.WeatherAndEnvironment.TemperatureHandler.Events;
 using Assets.Scripts.WeatherAndEnvironment.Weather.Events;
 using Assets.Scripts.WeatherAndEnvironment.Weather.Models;
 using System.Linq;
@@ -15,13 +16,14 @@ public class PlayerController : MonoBehaviour
     void Awake()
     {
         _playerRepository = new PlayerRepository();
+        model = new PlayerModel(_playerData.Name, _playerData.Health, _playerData.Temperature);
     }
     #endregion
 
     private void OnEnable()
     {
         WeatherEvents.OnWeatherChanged += HandleWeatherChanged;
-        WeatherEvents.OnTemperatureDropped += HandleTemperatureDrop;
+        TemperatureEvents.OnTemperatureChanged += HandleTemperatureDrop;
         WeatherEvents.OnMovementSpeedModifierChanged += HandleMovementSpeedModifierChanged;
         WeatherEvents.OnNourishmentDepletionModifierChanged += HandleNourishmentDepletionModifierChanged;
         WeatherEvents.OnFatigueDepletionModifierChanged += HandleFatigueDepletionModifierChanged;
@@ -30,7 +32,7 @@ public class PlayerController : MonoBehaviour
     private void OnDisable()
     {
         WeatherEvents.OnWeatherChanged -= HandleWeatherChanged;
-        WeatherEvents.OnTemperatureDropped -= HandleTemperatureDrop;
+        TemperatureEvents.OnTemperatureChanged -= HandleTemperatureDrop;
         WeatherEvents.OnMovementSpeedModifierChanged -= HandleMovementSpeedModifierChanged;
         WeatherEvents.OnNourishmentDepletionModifierChanged -= HandleNourishmentDepletionModifierChanged;
         WeatherEvents.OnFatigueDepletionModifierChanged -= HandleFatigueDepletionModifierChanged;
@@ -40,7 +42,6 @@ public class PlayerController : MonoBehaviour
     void Start()
     {
         //_playerData = _saveManager.Load().PlayerData;
-        model = new PlayerModel(_playerData.Name, _playerData.Health, _playerData.Temperature);
 
         RefreshView();
     }

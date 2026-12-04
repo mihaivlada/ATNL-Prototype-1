@@ -101,6 +101,7 @@ namespace Assets.Scripts.WeatherAndEnvironment.Weather
                 DisplayWeatherInfo();
 
                 WeatherEvents.RaiseWeatherChanged(CurrentWeatherModel);
+                WeatherEvents.RaiseTemperatureChanged(CurrentWeatherModel.TemperatureDropPerSecond);
 
                 yield return new WaitForSeconds(CurrentWeatherModel.Duration);
             }
@@ -113,7 +114,6 @@ namespace Assets.Scripts.WeatherAndEnvironment.Weather
             while (true)
             {
                 yield return new WaitForSeconds(interval);
-                WeatherEvents.RaiseTemperatureDropped(CurrentWeatherModel.TemperatureDropPerSecond * interval);
                 WeatherEvents.RaiseMovementSpeedModifierChanged(CurrentWeatherModel.MovementSpeedModifier * interval);
                 WeatherEvents.RaiseNourishmentDepletionModifierChanged(CurrentWeatherModel.NourishmentModifier * interval);
                 WeatherEvents.RaiseFatigueDepletionModifierChanged(CurrentWeatherModel.FatigueModifier * interval);
