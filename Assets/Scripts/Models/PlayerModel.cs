@@ -40,6 +40,13 @@ public class PlayerModel
 
     /// <summary>Raised once, when health reaches 0.</summary>
     public event Action Died;
+  
+    private float _temperature;
+    public float Temperature
+    {
+        get { return _temperature; }
+        set { _temperature = Mathf.Clamp(value, 0, 100); }
+    }
 
     public PlayerModel(string name, int maxHealth)
     {
@@ -54,6 +61,21 @@ public class PlayerModel
 
         int final = armor != null ? armor.Mitigate(info) : info.Amount;
         SetHealth(Health - final);
+    }
+
+    public PlayerModel(string name, int health, float temperature)
+    {
+        Name = name;
+        Health = health;
+        _temperature = temperature;
+
+    public void DropTemperature(float temperatureToDrop)
+    {
+        Temperature -= temperatureToDrop;
+        if (Temperature < 0)
+        {
+            Temperature = 0;
+        }
     }
 
     public void Heal(int amount)

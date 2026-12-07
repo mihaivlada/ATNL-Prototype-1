@@ -1,3 +1,7 @@
+using Assets.Scripts.WeatherAndEnvironment.TemperatureHandler.Events;
+using Assets.Scripts.WeatherAndEnvironment.Weather.Events;
+using Assets.Scripts.WeatherAndEnvironment.Weather.Models;
+using System.Linq;
 using System;
 using ATNL.Enums;
 using ATNL.Interfaces;
@@ -7,6 +11,7 @@ using UnityEngine;
 
 public class PlayerController : MonoBehaviour, IDamageable, IHealable
 {
+    #region blabla
     [SerializeField] private PlayerView view;
     [SerializeField] private HealthBar healthBar;
     [SerializeField] private ArmorData armor; // optional
@@ -21,6 +26,27 @@ public class PlayerController : MonoBehaviour, IDamageable, IHealable
     void Awake()
     {
         _playerRepository = new PlayerRepository();
+        model = new PlayerModel(_playerData.Name, _playerData.Health, _playerData.Temperature);
+    }
+    #endregion
+
+    private void OnEnable()
+    {
+        WeatherEvents.OnWeatherChanged += HandleWeatherChanged;
+        TemperatureEvents.OnTemperatureChanged += HandleTemperatureDrop;
+        WeatherEvents.OnMovementSpeedModifierChanged += HandleMovementSpeedModifierChanged;
+        WeatherEvents.OnNourishmentDepletionModifierChanged += HandleNourishmentDepletionModifierChanged;
+        WeatherEvents.OnFatigueDepletionModifierChanged += HandleFatigueDepletionModifierChanged;
+        WeatherEvents.OnWindChanged += HandleWindChanged;
+    }
+    private void OnDisable()
+    {
+        WeatherEvents.OnWeatherChanged -= HandleWeatherChanged;
+        TemperatureEvents.OnTemperatureChanged -= HandleTemperatureDrop;
+        WeatherEvents.OnMovementSpeedModifierChanged -= HandleMovementSpeedModifierChanged;
+        WeatherEvents.OnNourishmentDepletionModifierChanged -= HandleNourishmentDepletionModifierChanged;
+        WeatherEvents.OnFatigueDepletionModifierChanged -= HandleFatigueDepletionModifierChanged;
+        WeatherEvents.OnWindChanged -= HandleWindChanged;
     }
 
     void Start()
@@ -112,6 +138,37 @@ public class PlayerController : MonoBehaviour, IDamageable, IHealable
         view.MovePlayer(movement);
     }
 
+
+    private void HandleWeatherChanged(CurrentWeatherModel currentWeather)
+    {
+        // Handle weather change logic here
+        Debug.Log($"Weather changed to: {string.Join(", ", currentWeather.ActiveWeathers.Select(w => $"{w.State.Type} - {w.Tier.TierType}"))}");
+    }
+
+    private void HandleMovementSpeedModifierChanged(float modifier)
+    {
+        // Handle movement speed modifier change logic here
+        Debug.Log($"Movement speed modifier changed to: {modifier}");
+    }
+
+    private void HandleNourishmentDepletionModifierChanged(float modifier)
+    {
+        // Handle nourishment depletion modifier change logic here
+        Debug.Log($"Nourishment depletion modifier changed to: {modifier}");
+    }
+
+    private void HandleFatigueDepletionModifierChanged(float modifier)
+    {
+        // Handle fatigue depletion modifier change logic here
+        Debug.Log($"Fatigue depletion modifier changed to: {modifier}");
+    }
+
+    private void HandleWindChanged(ActiveWindModel windInfo)
+    {
+        // Handle wind change logic here
+        Debug.Log($"Wind changed. Direction: {windInfo.Direction}, Comes in gusts: {windInfo.ComesInGusts}");
+    }
+
     public void TakeDamage(DamageInfo info)
     {
         if (model.IsDead) return;
@@ -147,5 +204,14 @@ public class PlayerController : MonoBehaviour, IDamageable, IHealable
             healthBar.SetHealth(current, max);
 
         _playerRepository.Save(model);
+    }
+
+    private void HandleTemperatureDrop(float temperature)
+    {
+        Debug.Log($"Temperature dropped by: {temperature}");
+        model.DropTemperature(temperature);
+        _playerData.Temperature = model.Temperature;
+
+        RefreshView();
     }
 }
