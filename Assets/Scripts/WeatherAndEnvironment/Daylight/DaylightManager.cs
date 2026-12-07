@@ -2,7 +2,7 @@ using System.Collections;
 using UnityEngine;
 
 [RequireComponent(typeof(Light))]
-public class DayAndNightCycle : MonoBehaviour
+public class DaylightManager : MonoBehaviour
 {
     [SerializeField] private float dayDurationInSeconds;
     [SerializeField] private float nightDurationInSeconds;
@@ -11,6 +11,7 @@ public class DayAndNightCycle : MonoBehaviour
     [SerializeField] private float dayProgress;
 
     private Light light;
+    [SerializeField] private Material nightMaterial;
 
     private bool isDay;
 
@@ -35,15 +36,15 @@ public class DayAndNightCycle : MonoBehaviour
 
         // sped up for testing
         // remove in the future
-        //dayDurationInSeconds /= 40;
-        //nightDurationInSeconds /= 80;
+        dayDurationInSeconds /= 40;
+        nightDurationInSeconds /= 80;
 
         light = GetComponent<Light>();
     }
 
     void LateUpdate()
     {
-        if (isDay) 
+        if (isDay)
         {
             dayProgress += Time.deltaTime / dayDurationInSeconds;
 
@@ -56,7 +57,7 @@ public class DayAndNightCycle : MonoBehaviour
         }
 
         // end of the day, resets back to start
-        if (dayProgress >= 1)
+        if (dayProgress >= 1f)
         {
             dayProgress = 0;
             isDay = false;
@@ -65,9 +66,11 @@ public class DayAndNightCycle : MonoBehaviour
         }
 
         transform.rotation = Quaternion.Euler(
-            startingAngleOffsetX * Mathf.Sin(startingAngleX + (rotationAmplitudeX * dayProgress)), 
-            startingAngleOffsetY * Mathf.Sin(startingAngleY + (rotationAmplitudeY * dayProgress)), 
+            startingAngleOffsetX * Mathf.Sin(startingAngleX + (rotationAmplitudeX * dayProgress)),
+            startingAngleOffsetY * Mathf.Sin(startingAngleY + (rotationAmplitudeY * dayProgress)),
             0);
+
+        //nightMaterial.SetFloat("_Edge2_Slider", 10f * (1f - Mathf.Abs(dayProgress * 2f - 1f)));
     }
 
     IEnumerator WaitForNightTime()
