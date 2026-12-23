@@ -3,6 +3,7 @@
     public enum TemperatureSources
     {
         Weather,
-        Gear
+        Gear,
+        Daylight
     }
 }

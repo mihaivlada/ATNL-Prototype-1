@@ -1,4 +1,6 @@
-using System.Collections;
+using Assets.Scripts.WeatherAndEnvironment.Daylight.Events;
+using Assets.Scripts.WeatherAndEnvironment.TemperatureHandler.Models;
+using Assets.Scripts.WeatherAndEnvironment.Weather.Enums;
 using UnityEngine;
 
 [RequireComponent(typeof(Light))]
@@ -7,13 +9,14 @@ public class DaylightManager : MonoBehaviour
     [SerializeField] private float dayDurationInSeconds;
     [SerializeField] private float nightDurationInSeconds;
     [SerializeField] private float lightIntensityTransitionTimeInSeconds;
-    // between 0 and 1
-    [SerializeField] private float dayProgress;
+
+    [SerializeField, Range(0, 1)] private float dayProgress;
+    [SerializeField, Range(0, 1)] private float dayPartProgress;
+    [SerializeField, Range(0, 1)] private float nightPartProgress;
+
+    [SerializeField] AnimationCurve dayTemperatureModifierCurve;
 
     private Light light;
-    [SerializeField] private Material nightMaterial;
-
-    private bool isDay;
 
     private const int startingAngleOffsetX = 75;
     private const int startingAngleOffsetY = 75;
@@ -24,15 +27,17 @@ public class DaylightManager : MonoBehaviour
     private const float startingAngleY = 3 * Mathf.PI / 2;
     private const float rotationAmplitudeY = Mathf.PI;
 
+    private Coroutine _updateDayTemperatureModifier;
+
     void Start()
     {
         dayDurationInSeconds = 8f * 60;
         nightDurationInSeconds = 7f * 60;
         lightIntensityTransitionTimeInSeconds = 10f / dayDurationInSeconds;
 
-        // start of the day
         dayProgress = 0;
-        isDay = true;
+        dayPartProgress = 0;
+        nightPartProgress = 0;
 
         // sped up for testing
         // remove in the future
@@ -40,49 +45,70 @@ public class DaylightManager : MonoBehaviour
         nightDurationInSeconds /= 80;
 
         light = GetComponent<Light>();
+        light.enabled = true;
+    }
+
+    private void OnEnable()
+    {
+        _updateDayTemperatureModifier = StartCoroutine(UpdateDayTemperatureModifier());
+    }
+
+    private void OnDisable()
+    {
+        if (_updateDayTemperatureModifier != null)
+        {
+            StopCoroutine(_updateDayTemperatureModifier);
+            _updateDayTemperatureModifier = null;
+        }
     }
 
     void LateUpdate()
     {
-        if (isDay)
-        {
-            dayProgress += Time.deltaTime / dayDurationInSeconds;
+        float totalDuration = dayDurationInSeconds + nightDurationInSeconds;
 
-            light.intensity = Mathf.Clamp01(
+        dayProgress += Time.deltaTime / totalDuration;
+
+        if (dayProgress >= 1f)
+            dayProgress -= 1f;
+
+        float dayRatio = dayDurationInSeconds / totalDuration;
+        float intensity;
+
+        if (dayProgress < dayRatio)
+        {
+            dayPartProgress = dayProgress / dayRatio;
+
+            intensity = Mathf.Clamp01(
                 Mathf.Min(
-                    dayProgress / lightIntensityTransitionTimeInSeconds,
-                    (1f - dayProgress) / lightIntensityTransitionTimeInSeconds
+                    dayPartProgress / lightIntensityTransitionTimeInSeconds,
+                    (1f - dayPartProgress) / lightIntensityTransitionTimeInSeconds
                 )
             );
         }
-
-        // end of the day, resets back to start
-        if (dayProgress >= 1f)
+        else
         {
-            dayProgress = 0;
-            isDay = false;
-            light.enabled = false;
-            StartCoroutine(WaitForNightTime());
+            intensity = 0f;
+            nightPartProgress = (dayProgress - dayRatio) / (1f - dayRatio);
         }
 
+        light.enabled = intensity > 0f;
+        light.intensity = intensity;
+
         transform.rotation = Quaternion.Euler(
-            startingAngleOffsetX * Mathf.Sin(startingAngleX + (rotationAmplitudeX * dayProgress)),
-            startingAngleOffsetY * Mathf.Sin(startingAngleY + (rotationAmplitudeY * dayProgress)),
+            startingAngleOffsetX * Mathf.Sin(startingAngleX + (rotationAmplitudeX * dayPartProgress)),
+            startingAngleOffsetY * Mathf.Sin(startingAngleY + (rotationAmplitudeY * dayPartProgress)),
             0);
-
-        //nightMaterial.SetFloat("_Edge2_Slider", 10f * (1f - Mathf.Abs(dayProgress * 2f - 1f)));
     }
 
-    IEnumerator WaitForNightTime()
+    private System.Collections.IEnumerator UpdateDayTemperatureModifier()
     {
-        yield return new WaitForSeconds(nightDurationInSeconds);
-        TurnLightOn();
-    }
-
-    void TurnLightOn()
-    {
-        dayProgress = 0;
-        isDay = true;
-        light.enabled = true;
+        var interval = Helper.weatherModifiersInterval;
+        while (true)
+        {
+            yield return new WaitForSeconds(interval);
+            DaylightEvents.RaiseDayTemperatureModifierChanged(new TemperatureSourceModel(
+                dayTemperatureModifierCurve.Evaluate(dayProgress),
+                TemperatureSources.Daylight));
+        }
     }
 }

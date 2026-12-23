@@ -1,4 +1,4 @@
-﻿using Assets.Scripts.WeatherAndEnvironment.GearHandler;
+﻿using Assets.Scripts.WeatherAndEnvironment.Daylight.Events;
 using Assets.Scripts.WeatherAndEnvironment.TemperatureHandler.Events;
 using Assets.Scripts.WeatherAndEnvironment.TemperatureHandler.Models;
 using Assets.Scripts.WeatherAndEnvironment.Weather.Events;
@@ -9,18 +9,17 @@ namespace Assets.Scripts.WeatherAndEnvironment.TemperatureHandler
 {
     public class TemperatureManager : MonoBehaviour
     {
-        // there is no way to reset it
         private float _weatherTemperatureModifier;
-        private float _gearTemperatureModifier;
+        private float _daylightTemperatureModifier;
 
-        private float _currentTemperatureModifier => _weatherTemperatureModifier + _gearTemperatureModifier;
+        private float _currentTemperatureModifier => _weatherTemperatureModifier + _daylightTemperatureModifier;
 
         private Coroutine _updateTemperature;
 
         private void OnEnable()
         {
             WeatherEvents.OnTemperatureChanged += HandleTemperatureModified;
-            GearEvents.OnTemperatureChanged += HandleTemperatureModified;
+            DaylightEvents.OnDayTemperatureModifierChanged += HandleTemperatureModified;
 
             _updateTemperature = StartCoroutine(UpdateTemperature());
         }
@@ -28,7 +27,7 @@ namespace Assets.Scripts.WeatherAndEnvironment.TemperatureHandler
         private void OnDisable()
         {
             WeatherEvents.OnTemperatureChanged -= HandleTemperatureModified;
-            GearEvents.OnTemperatureChanged -= HandleTemperatureModified;
+            DaylightEvents.OnDayTemperatureModifierChanged -= HandleTemperatureModified;
 
             if (_updateTemperature != null)
             {
@@ -44,14 +43,12 @@ namespace Assets.Scripts.WeatherAndEnvironment.TemperatureHandler
                 case Weather.Enums.TemperatureSources.Weather:
                     _weatherTemperatureModifier = temperatureSource.TemperatureModifier;
                     break;
-                case Weather.Enums.TemperatureSources.Gear:
-                    _gearTemperatureModifier = temperatureSource.TemperatureModifier;
+                case Weather.Enums.TemperatureSources.Daylight:
+                    _daylightTemperatureModifier = temperatureSource.TemperatureModifier;
                     break;
                 default:
                     break;
             }
-
-            Debug.Log($"Temperature changed {temperatureSource.TemperatureModifier} due to {temperatureSource.TemperatureSource}. Cumulated value: {_currentTemperatureModifier}");
         }
 
         private IEnumerator UpdateTemperature()
@@ -61,7 +58,7 @@ namespace Assets.Scripts.WeatherAndEnvironment.TemperatureHandler
             while (true)
             {
                 yield return new WaitForSeconds(interval);
-                TemperatureEvents.RaiseTemperatureChanged(_currentTemperatureModifier);
+                TemperatureEvents.RaiseTemperatureChanged(_currentTemperatureModifier * interval);
             }
         }
     }

@@ -23,9 +23,9 @@ namespace Assets.Scripts.WeatherAndEnvironment.Weather.Selector
             _profile = profile;
         }
 
-        public CurrentWeatherModel GetCombinedWeatherStates()
+        public WeatherModel GetCombinedWeatherStates()
         {
-            var activeWeathers = new List<CurrentWeatherStateModel>();
+            var activeWeathers = new List<WeatherStateModel>();
 
             var firstState = GetRandomState();
             activeWeathers.Add(firstState);
@@ -40,11 +40,41 @@ namespace Assets.Scripts.WeatherAndEnvironment.Weather.Selector
             // add wind info
             var windInfo = GetRandomWindInfo(activeWeathers);
 
-            return new CurrentWeatherModel(activeWeathers, duration, windInfo);
+            return new WeatherModel(activeWeathers, duration, windInfo);
+        }
+
+        public WeatherModel GetIntermediateWeatherState(
+            WeatherModel previous,
+            WeatherModel current,
+            float temperatureEvaluated,
+            float withWindMovementSpeedEvaluated,
+            float againstWindMovementSpeedEvaluated,
+            float movementSpeedEvaluated,
+            float nourishmentEvaluated,
+            float fatigueEvaluated,
+            float windDirectionChangeEvaluated,
+            float windSpeedChangeEvaluated)
+        {
+            return new WeatherModel(
+                current.ActiveWeathers,
+                current.Duration,
+                new ActiveWindModel(
+                    current.WindInfo.HasWind,
+                    Vector3.Lerp(previous.WindInfo.Direction, current.WindInfo.Direction, windDirectionChangeEvaluated),
+                    current.WindInfo.ComesInGusts,
+                    Mathf.Lerp(previous.WindInfo.WindSpeed, current.WindInfo.WindSpeed, windSpeedChangeEvaluated)
+                    ),
+                Mathf.Lerp(previous.TemperatureDropPerSecond, current.TemperatureDropPerSecond, temperatureEvaluated),
+                Mathf.Lerp(previous.WithWindMovementSpeedModifier, current.WithWindMovementSpeedModifier, withWindMovementSpeedEvaluated),
+                Mathf.Lerp(previous.AgainstWindMovementSpeedModifier, current.AgainstWindMovementSpeedModifier, againstWindMovementSpeedEvaluated),
+                Mathf.Lerp(previous.MovementSpeedModifier, current.MovementSpeedModifier, movementSpeedEvaluated),
+                Mathf.Lerp(previous.NourishmentModifier, current.NourishmentModifier, nourishmentEvaluated),
+                Mathf.Lerp(previous.FatigueModifier, current.FatigueModifier, fatigueEvaluated)
+            );
         }
 
         #region PickingRandomWeatherStateLogic
-        private CurrentWeatherStateModel GetRandomState()
+        private WeatherStateModel GetRandomState()
         {
             var selectedState = WeightedRandom.Pick(_profile.AllStates, s => s.Weight);
 
@@ -55,10 +85,10 @@ namespace Assets.Scripts.WeatherAndEnvironment.Weather.Selector
 
             var selectedTier = WeightedRandom.Pick(selectedState.AllTiers, t => t.Weight);
 
-            return new CurrentWeatherStateModel(selectedState, selectedTier);
+            return new WeatherStateModel(selectedState, selectedTier);
         }
 
-        private void AddCombinations(CurrentWeatherStateModel baseState, CurrentWeatherStateModel currentState, List<CurrentWeatherStateModel> activeWeathers)
+        private void AddCombinations(WeatherStateModel baseState, WeatherStateModel currentState, List<WeatherStateModel> activeWeathers)
         {
             if (UnityEngine.Random.value < currentState.State.CombinationChance)
             {
@@ -75,7 +105,7 @@ namespace Assets.Scripts.WeatherAndEnvironment.Weather.Selector
             }
         }
 
-        private CurrentWeatherStateModel GetRandomStateFrom(IReadOnlyList<WeatherType> availableTypes)
+        private WeatherStateModel GetRandomStateFrom(IReadOnlyList<WeatherType> availableTypes)
         {
             var availableStates = availableTypes
                 .Select(_profile.GetSettings)
@@ -87,12 +117,12 @@ namespace Assets.Scripts.WeatherAndEnvironment.Weather.Selector
                     ? WeightedRandom.Pick(selectedState.AllTiers, t => t.Weight)
                     : null;
 
-            return new CurrentWeatherStateModel(selectedState, selectedTier);
+            return new WeatherStateModel(selectedState, selectedTier);
         }
         #endregion
 
         #region PickingWindInfoLogic
-        public ActiveWindModel GetRandomWindInfo(List<CurrentWeatherStateModel> activeWeathers)
+        public ActiveWindModel GetRandomWindInfo(List<WeatherStateModel> activeWeathers)
         {
             var windState = activeWeathers.FirstOrDefault(w => w.State.Type == WeatherType.Wind)?.State as WindWeatherSettings;
             var windTier = activeWeathers.FirstOrDefault(w => w.State.Type == WeatherType.Wind)?.Tier as WindTierSettings;
@@ -100,7 +130,7 @@ namespace Assets.Scripts.WeatherAndEnvironment.Weather.Selector
             if (windState == null || windTier == null)
             {
                 // Default wind model
-                return new ActiveWindModel(false, Vector3.zero, false);
+                return new ActiveWindModel(false, Vector3.zero, false, 0f);
             }
 
             var windDirection = new Vector3(
@@ -109,7 +139,7 @@ namespace Assets.Scripts.WeatherAndEnvironment.Weather.Selector
                 UnityEngine.Random.Range(-1f, 1f)
             ).normalized;
 
-            return new ActiveWindModel(true, windDirection, windTier.ComesInGusts);
+            return new ActiveWindModel(true, windDirection, windTier.ComesInGusts, windTier.TierType.Equals(WeatherTierType.Tier3) ? 4f : 2f);
         }
         #endregion
     }
