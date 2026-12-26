@@ -13,7 +13,7 @@ namespace Assets.Scripts.WeatherAndEnvironment.Weather.WeatherSettings.Base
         [field: SerializeField] public FloatRange Duration { get; set; }
         [field: SerializeField, Range(0f, 1f)] public float CombinationChance { get; set; }
         [field: SerializeField] public WeatherType[] AllowedCombinations { get; set; }
-        [field: SerializeField] public BaseTierSettings[] AllTiers { get; set; }
+        [field: SerializeReference] public BaseTierSettings[] AllTiers { get; set; }
 
         public BaseStateSettings(WeatherType type, int weight, FloatRange duration, float combinationChance, WeatherType[] allowedCombinations, BaseTierSettings[] allTiers)
         {

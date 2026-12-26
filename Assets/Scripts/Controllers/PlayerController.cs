@@ -4,12 +4,11 @@ using Assets.Scripts.WeatherAndEnvironment.NourishmentHandler.Events;
 using Assets.Scripts.WeatherAndEnvironment.TemperatureHandler.Events;
 using Assets.Scripts.WeatherAndEnvironment.Weather.Events;
 using Assets.Scripts.WeatherAndEnvironment.Weather.Models;
-using System.Linq;
-using System;
 using ATNL.Enums;
 using ATNL.Interfaces;
-using ATNL.ScriptableObjects;
 using ATNL.Structs;
+using System;
+using System.Linq;
 using UnityEngine;
 
 public class PlayerController : MonoBehaviour, IDamageable, IHealable
@@ -40,7 +39,7 @@ public class PlayerController : MonoBehaviour, IDamageable, IHealable
     void Awake()
     {
         _playerRepository = new PlayerRepository();
-        model = new PlayerModel(_playerData.Name, _playerData.Health, _playerData.Temperature);
+        model = new PlayerModel("Harkyl", 100, 100);
     }
     #endregion
 
@@ -124,7 +123,7 @@ public class PlayerController : MonoBehaviour, IDamageable, IHealable
         int ticks = Mathf.RoundToInt(PoulticeDurationSeconds / PoulticeTickSeconds);
         for (int i = 0; i < ticks; i++)
         {
-            if (model.IsDead) 
+            if (model.IsDead)
             {
                 poulticeActive = false;
                 break;
@@ -253,8 +252,7 @@ public class PlayerController : MonoBehaviour, IDamageable, IHealable
     {
         //Debug.Log($"Temperature droppes by: {temperature * (1 / Helper.weatherModifiersInterval)} per second");
         model.DropTemperature(temperature);
-        _playerData.Temperature = model.Temperature;
 
-        RefreshView();
+        view.UpdateTemperature(model.Temperature);
     }
 }

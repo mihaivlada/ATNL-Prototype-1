@@ -1,6 +1,5 @@
-using System;
-using ATNL.ScriptableObjects;
 using ATNL.Structs;
+using System;
 using UnityEngine;
 
 public class PlayerModel
@@ -40,7 +39,7 @@ public class PlayerModel
 
     /// <summary>Raised once, when health reaches 0.</summary>
     public event Action Died;
-  
+
     private float _temperature;
     public float Temperature
     {
@@ -68,6 +67,7 @@ public class PlayerModel
         Name = name;
         Health = health;
         _temperature = temperature;
+    }
 
     public void DropTemperature(float temperatureToDrop)
     {

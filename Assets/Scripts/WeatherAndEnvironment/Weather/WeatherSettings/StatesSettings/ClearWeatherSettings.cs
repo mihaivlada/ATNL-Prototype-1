@@ -27,6 +27,7 @@ namespace Assets.Scripts.WeatherAndEnvironment.Weather.WeatherSettings.StatesSet
         }
     }
 
+    [Serializable]
     public class ClearTierSettings : BaseTierSettings
     {
         public ClearTierSettings(
