@@ -1,10 +1,12 @@
-using System;
 using UnityEngine;
 
 public class CameraMovement : MonoBehaviour
 {
     public GameObject player;
-    private Vector3 offset = new Vector3(0, 6, -5);
+
+    // old value
+    // private Vector3 offset = new Vector3(0, 6, -5);
+    private Vector3 offset = new Vector3(0, 18, -25);
     private Vector3 velocity = Vector3.zero;
     private float deadZoneWidth = 4f;
     private float deadZoneHeight = 2f;
@@ -25,7 +27,7 @@ public class CameraMovement : MonoBehaviour
         // player = GameObject.FindWithTag("Player");
     }
 
-    [SerializeField] private GameObject pausePanel;    
+    [SerializeField] private GameObject pausePanel;
 
     void Update()
     {

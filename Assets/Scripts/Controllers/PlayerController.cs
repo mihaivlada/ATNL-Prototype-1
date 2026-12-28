@@ -1,12 +1,19 @@
-using System;
+using Assets.Scripts.WeatherAndEnvironment.FatigueHandler.Events;
+using Assets.Scripts.WeatherAndEnvironment.MovementSpeedHandler.Events;
+using Assets.Scripts.WeatherAndEnvironment.NourishmentHandler.Events;
+using Assets.Scripts.WeatherAndEnvironment.TemperatureHandler.Events;
+using Assets.Scripts.WeatherAndEnvironment.Weather.Events;
+using Assets.Scripts.WeatherAndEnvironment.Weather.Models;
 using ATNL.Enums;
 using ATNL.Interfaces;
-using ATNL.ScriptableObjects;
 using ATNL.Structs;
+using System;
+using System.Linq;
 using UnityEngine;
 
 public class PlayerController : MonoBehaviour, IDamageable, IHealable
 {
+    #region blabla
     [SerializeField] private PlayerView view;
     [SerializeField] private HealthBar healthBar;
     [SerializeField] private ArmorData armor; // optional
@@ -18,9 +25,45 @@ public class PlayerController : MonoBehaviour, IDamageable, IHealable
     private PlayerModel model;
     private Vector2 input;
 
+    private float _baseMovementSpeed = Helper.playerSpeed;
+    private float _movementSpeedModifier = 0f;
+    private float _withWindMovementSpeedModifier = 0f;
+    private float _againstWindMovementSpeedModifier = 0f;
+    private float _nourishmentModifier = 0f;
+    private float _fatigueModifier = 0f;
+
+    private float CurrentMovementSpeed => _baseMovementSpeed + (_baseMovementSpeed * _movementSpeedModifier);
+    private WeatherModel _currentWeather;
+
+
     void Awake()
     {
         _playerRepository = new PlayerRepository();
+        model = new PlayerModel("Harkyl", 100, 100);
+    }
+    #endregion
+
+    private void OnEnable()
+    {
+        WeatherEvents.OnWeatherChanged += HandleWeatherChanged;
+        TemperatureEvents.OnTemperatureChanged += HandleTemperatureDrop;
+        MovementSpeedEvents.OnMovementSpeedChanged += HandleMovementSpeedChanged;
+        MovementSpeedEvents.OnWithWindMovementSpeedChanged += HandleWithWindMovementSpeedModified;
+        MovementSpeedEvents.OnAgainstWindMovementSpeedChanged += HandleAgainstWindMovementSpeedModified;
+        NourishmentEvents.OnNourishmentModifierChanged += HandleNourishmentModifierChanged;
+        FatigueEvents.OnFatigueModifierChanged += HandleFatigueModifierChanged;
+        WeatherEvents.OnWindChanged += HandleWindChanged;
+    }
+    private void OnDisable()
+    {
+        WeatherEvents.OnWeatherChanged -= HandleWeatherChanged;
+        TemperatureEvents.OnTemperatureChanged -= HandleTemperatureDrop;
+        MovementSpeedEvents.OnMovementSpeedChanged -= HandleMovementSpeedChanged;
+        MovementSpeedEvents.OnWithWindMovementSpeedChanged -= HandleWithWindMovementSpeedModified;
+        MovementSpeedEvents.OnAgainstWindMovementSpeedChanged -= HandleAgainstWindMovementSpeedModified;
+        NourishmentEvents.OnNourishmentModifierChanged -= HandleNourishmentModifierChanged;
+        FatigueEvents.OnFatigueModifierChanged -= HandleFatigueModifierChanged;
+        WeatherEvents.OnWindChanged -= HandleWindChanged;
     }
 
     void Start()
@@ -80,7 +123,7 @@ public class PlayerController : MonoBehaviour, IDamageable, IHealable
         int ticks = Mathf.RoundToInt(PoulticeDurationSeconds / PoulticeTickSeconds);
         for (int i = 0; i < ticks; i++)
         {
-            if (model.IsDead) 
+            if (model.IsDead)
             {
                 poulticeActive = false;
                 break;
@@ -107,9 +150,65 @@ public class PlayerController : MonoBehaviour, IDamageable, IHealable
 
         if (model.IsDead) return;
 
-        Vector3 movement = new Vector3(input.x, 0, input.y).normalized * Helper.playerSpeed * Time.fixedDeltaTime;
+        Vector3 movement = new Vector3(input.x, 0, input.y).normalized * CurrentMovementSpeed * Time.fixedDeltaTime;
+
+        if (_currentWeather == null || !_currentWeather.WindInfo.HasWind)
+        {
+            view.MovePlayer(movement);
+            return;
+        }
+
+        var sameDirection = Vector3.Dot(input.normalized, _currentWeather.WindInfo.Direction.normalized);
+
+        if (sameDirection > 0)
+        {
+            movement.x += _withWindMovementSpeedModifier * Time.fixedDeltaTime;
+            movement.z += _withWindMovementSpeedModifier * Time.fixedDeltaTime;
+        }
+        else if (sameDirection < 0)
+        {
+            movement.x -= _againstWindMovementSpeedModifier * Time.fixedDeltaTime;
+            movement.z -= _againstWindMovementSpeedModifier * Time.fixedDeltaTime;
+        }
 
         view.MovePlayer(movement);
+    }
+
+
+    private void HandleWeatherChanged(WeatherModel currentWeather)
+    {
+        _currentWeather = currentWeather;
+        Debug.Log($"Weather changed to: {string.Join(", ", currentWeather.ActiveWeathers.Select(w => $"{w.State.Type} - {w.Tier.TierType}"))}");
+    }
+
+    private void HandleMovementSpeedChanged(float speed)
+    {
+        _movementSpeedModifier = speed;
+    }
+
+    private void HandleWithWindMovementSpeedModified(float modifier)
+    {
+        _withWindMovementSpeedModifier = modifier;
+    }
+
+    private void HandleAgainstWindMovementSpeedModified(float modifier)
+    {
+        _againstWindMovementSpeedModifier = modifier;
+    }
+
+    private void HandleNourishmentModifierChanged(float modifier)
+    {
+        _nourishmentModifier = modifier;
+    }
+
+    private void HandleFatigueModifierChanged(float modifier)
+    {
+        _fatigueModifier = modifier;
+    }
+
+    private void HandleWindChanged(ActiveWindModel windInfo)
+    {
+        // Handle wind change logic here
     }
 
     public void TakeDamage(DamageInfo info)
@@ -147,5 +246,13 @@ public class PlayerController : MonoBehaviour, IDamageable, IHealable
             healthBar.SetHealth(current, max);
 
         _playerRepository.Save(model);
+    }
+
+    private void HandleTemperatureDrop(float temperature)
+    {
+        //Debug.Log($"Temperature droppes by: {temperature * (1 / Helper.weatherModifiersInterval)} per second");
+        model.DropTemperature(temperature);
+
+        view.UpdateTemperature(model.Temperature);
     }
 }
